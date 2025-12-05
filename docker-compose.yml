@@ -1,0 +1,46 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: secure-fm-python-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: securefm
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+
+  app:
+    build: .
+    container_name: secure-fm-python-app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=secret
+      - DB_NAME=securefm
+      - SANDBOX_PATH=/app/sandbox_data
+    volumes:
+      - ./sandbox_data:/app/sandbox_data
+    stdin_open: true
+    tty: true
+    command: python main.py
+    dns:
+      - 8.8.8.8
+      - 8.8.4.4
+    network_mode: bridge
+
+volumes:
+  postgres_data:
