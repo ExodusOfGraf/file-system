@@ -32,15 +32,12 @@ current_user: Optional[User] = None
 
 def auth_menu():
     """Меню аутентификации"""
-    print("\n" + "╔" + "═"*50 + "╗")
-    print("║" + " "*15 + "🔐 АУТЕНТИФИКАЦИЯ" + " "*17 + "║")
-    print("╠" + "═"*50 + "╣")
-    print("║  [1] → Войти в систему" + " "*26 + "║")
-    print("║  [2] → Создать новый аккаунт" + " "*20 + "║")
-    print("║  [3] → Завершить работу" + " "*25 + "║")
-    print("╚" + "═"*50 + "╝")
+    print("\n🔐 ВХОД В СИСТЕМУ")
+    print("\n  1) Войти")
+    print("  2) Регистрация")
+    print("  3) Выход")
     
-    choice = read_line("\n⚡ Ваш выбор: ")
+    choice = read_line("\nВыберите действие: ")
     
     if choice == "1":
         login()
@@ -105,38 +102,37 @@ def main_menu():
     """Главное меню приложения"""
     global current_user
     
-    print("\n" + "╔" + "═"*58 + "╗")
-    print("║" + " "*15 + f"📁 ФАЙЛОВЫЙ МЕНЕДЖЕР" + " "*22 + "║")
-    print("║" + " "*15 + f"👤 Пользователь: {current_user.username}" + " "*(22-len(current_user.username)) + "║")
-    print("╠" + "═"*58 + "╣")
-    print("║  📂 РАБОТА С ФАЙЛАМИ" + " "*36 + "║")
-    print("║    [1] Информация о дисках" + " "*30 + "║")
-    print("║    [2] Просмотр содержимого папки" + " "*23 + "║")
-    print("║    [3] Открыть и прочитать файл" + " "*25 + "║")
-    print("║    [4] Создать/записать файл" + " "*28 + "║")
-    print("║    [5] Удалить файл" + " "*37 + "║")
-    print("║    [6] Скопировать файл" + " "*33 + "║")
-    print("║    [7] Переместить файл" + " "*33 + "║")
-    print("╠" + "─"*58 + "╣")
-    print("║  📋 СТРУКТУРИРОВАННЫЕ ДАННЫЕ" + " "*28 + "║")
-    print("║    [8] Прочитать JSON файл" + " "*30 + "║")
-    print("║    [9] Создать JSON файл" + " "*32 + "║")
-    print("║    [10] Прочитать XML файл" + " "*30 + "║")
-    print("║    [11] Создать XML файл" + " "*32 + "║")
-    print("╠" + "─"*58 + "╣")
-    print("║  📦 АРХИВАЦИЯ" + " "*43 + "║")
-    print("║    [12] Создать ZIP архив" + " "*31 + "║")
-    print("║    [13] Распаковать ZIP архив" + " "*27 + "║")
-    print("╠" + "─"*58 + "╣")
-    print("║  📁 УПРАВЛЕНИЕ ПАПКАМИ" + " "*34 + "║")
-    print("║    [14] Создать новую папку" + " "*29 + "║")
-    print("║    [15] Удалить папку" + " "*35 + "║")
-    print("╠" + "═"*58 + "╣")
-    print("║  [0] ❓ Справка по использованию путей" + " "*18 + "║")
-    print("║  [16] 🚪 Выйти из системы" + " "*32 + "║")
-    print("╚" + "═"*58 + "╝")
+    print(f"\n📁 Файловый менеджер | 👤 {current_user.username}")
     
-    choice = read_line("\n⚡ Введите номер команды: ")
+    print("\n📂 Файлы и папки:")
+    print("  1) Просмотр папки")
+    print("  2) Создать файл")
+    print("  3) Прочитать файл")
+    print("  4) Удалить файл")
+    print("  5) Копировать файл")
+    print("  6) Переместить файл")
+    
+    print("\n📁 Управление папками:")
+    print("  7) Создать папку")
+    print("  8) Удалить папку")
+    
+    print("\n📋 JSON и XML:")
+    print("  9) Создать JSON")
+    print("  10) Прочитать JSON")
+    print("  11) Создать XML")
+    print("  12) Прочитать XML")
+    
+    print("\n📦 Архивы:")
+    print("  13) Создать ZIP")
+    print("  14) Распаковать ZIP")
+    
+    print("\n💾 Система:")
+    print("  15) Информация о дисках")
+    print("  0) Справка по путям")
+    
+    print("\n  16) 🚪 Выход")
+    
+    choice = read_line("\nВведите номер: ")
     
     db = get_db()
     try:
@@ -157,16 +153,19 @@ def handle_menu_choice(choice: str, db):
         return
     
     elif choice == "1":
-        drives = fs_ops.list_drives()
-        print("\n💾 Доступные диски:", ", ".join(drives))
-        log_operation(db, "list_drives", current_user.id)
-    
-    elif choice == "2":
-        path = read_line("Путь (. для текущей директории): ")
+        path = read_line("Путь (. для текущей): ")
         files = fs_ops.list_directory(path)
         for f in files:
             print(f"{f['name']}\t{f['size']} байт\t{'ПАПКА' if f['is_dir'] else 'ФАЙЛ'}")
         log_operation(db, "list_dir", current_user.id)
+    
+    elif choice == "2":
+        path = read_line("Путь к файлу: ")
+        content = read_line("Содержимое: ")
+        fs_ops.write_file(path, content)
+        print("✅ Файл создан")
+        file_obj = create_file_metadata(db, path, len(content), path, current_user.id)
+        log_operation(db, "write_file", current_user.id, file_obj.id)
     
     elif choice == "3":
         path = read_line("Путь: ")
@@ -175,38 +174,36 @@ def handle_menu_choice(choice: str, db):
         log_operation(db, "read_file", current_user.id)
     
     elif choice == "4":
-        path = read_line("Путь к файлу (например: test.txt или docs/file.txt): ")
-        content = read_line("Содержимое: ")
-        fs_ops.write_file(path, content)
-        print("✅ Файл успешно создан и сохранен!")
-        file_obj = create_file_metadata(db, path, len(content), path, current_user.id)
-        log_operation(db, "write_file", current_user.id, file_obj.id)
-    
-    elif choice == "5":
         path = read_line("Путь: ")
         fs_ops.delete_file(path)
-        print("🗑️  Файл успешно удален")
+        print("🗑️  Файл удален")
         log_operation(db, "delete_file", current_user.id)
     
-    elif choice == "6":
-        src = read_line("Исходный путь: ")
-        dst = read_line("Путь назначения: ")
+    elif choice == "5":
+        src = read_line("Откуда: ")
+        dst = read_line("Куда: ")
         fs_ops.copy_file(src, dst)
-        print("📋 Файл успешно скопирован")
+        print("📋 Файл скопирован")
         log_operation(db, "copy_file", current_user.id)
     
-    elif choice == "7":
-        src = read_line("Исходный путь: ")
-        dst = read_line("Путь назначения: ")
+    elif choice == "6":
+        src = read_line("Откуда: ")
+        dst = read_line("Куда: ")
         fs_ops.move_file(src, dst)
-        print("📦 Файл успешно перемещен")
+        print("📦 Файл перемещен")
         log_operation(db, "move_file", current_user.id)
     
+    elif choice == "7":
+        path = read_line("Имя папки: ")
+        fs_ops.create_directory(path)
+        print("📁 Папка создана")
+        log_operation(db, "create_directory", current_user.id)
+    
     elif choice == "8":
-        path = read_line("Путь: ")
-        data = fs_struct.read_json(path)
-        print("Данные:", data)
-        log_operation(db, "read_json", current_user.id)
+        path = read_line("Путь к папке: ")
+        fs_ops.delete_directory(path)
+        print("🗑️  Папка удалена")
+        log_operation(db, "delete_directory", current_user.id)
     
     elif choice == "9":
         path = read_line("Путь: ")
@@ -214,14 +211,14 @@ def handle_menu_choice(choice: str, db):
         val = read_line("Значение: ")
         data = {key: val}
         fs_struct.write_json(path, data)
-        print("✅ JSON файл успешно создан")
+        print("✅ JSON создан")
         log_operation(db, "write_json", current_user.id)
     
     elif choice == "10":
         path = read_line("Путь: ")
-        data = fs_struct.read_xml(path)
+        data = fs_struct.read_json(path)
         print("Данные:", data)
-        log_operation(db, "read_xml", current_user.id)
+        log_operation(db, "read_json", current_user.id)
     
     elif choice == "11":
         path = read_line("Путь: ")
@@ -229,34 +226,39 @@ def handle_menu_choice(choice: str, db):
         val = read_line("Значение: ")
         data = {key: val}
         fs_struct.write_xml(path, data)
-        print("✅ XML файл успешно создан")
+        print("✅ XML создан")
         log_operation(db, "write_xml", current_user.id)
     
     elif choice == "12":
-        src = read_line("Исходная директория/файл: ")
-        dst = read_line("Путь к ZIP: ")
-        fs_arch.create_zip(src, dst)
-        print("📦 ZIP архив успешно создан")
-        log_operation(db, "create_zip", current_user.id)
+        path = read_line("Путь: ")
+        data = fs_struct.read_xml(path)
+        print("Данные:", data)
+        log_operation(db, "read_xml", current_user.id)
     
     elif choice == "13":
-        src = read_line("Путь к ZIP: ")
-        dst = read_line("Директория назначения: ")
-        fs_arch.extract_zip(src, dst)
-        print("📂 ZIP архив успешно распакован")
-        log_operation(db, "extract_zip", current_user.id)
+        src = read_line("Что архивировать: ")
+        dst = read_line("Имя ZIP: ")
+        fs_arch.create_zip(src, dst)
+        print("📦 ZIP создан")
+        log_operation(db, "create_zip", current_user.id)
     
     elif choice == "14":
-        path = read_line("Имя новой директории (например: documents): ")
-        fs_ops.create_directory(path)
-        print("📁 Директория успешно создана")
-        log_operation(db, "create_directory", current_user.id)
+        src = read_line("Путь к ZIP: ")
+        dst = read_line("Куда распаковать: ")
+        try:
+            fs_arch.extract_zip(src, dst)
+            print("📂 ZIP распакован")
+            log_operation(db, "extract_zip", current_user.id)
+        except fs_arch.ZipBombError as e:
+            print(f"\n🚨 ZIP-БОМБА ОБНАРУЖЕНА!")
+            print(f"⚠️  {e}")
+            print(f"🛡️  Распаковка заблокирована")
+            log_operation(db, "extract_zip_blocked", current_user.id)
     
     elif choice == "15":
-        path = read_line("Путь к директории: ")
-        fs_ops.delete_directory(path)
-        print("🗑️  Директория успешно удалена")
-        log_operation(db, "delete_directory", current_user.id)
+        drives = fs_ops.list_drives()
+        print("\n💾 Диски:", ", ".join(drives))
+        log_operation(db, "list_drives", current_user.id)
     
     elif choice == "16":
         current_user = None
@@ -268,41 +270,31 @@ def handle_menu_choice(choice: str, db):
 
 def show_help():
     """Показывает справку по использованию путей"""
-    print("\n" + "╔" + "═"*68 + "╗")
-    print("║" + " "*20 + "📖 СПРАВКА ПО РАБОТЕ С ПУТЯМИ" + " "*18 + "║")
-    print("╠" + "═"*68 + "╣")
-    print("║                                                                    ║")
-    print("║  🔒 Все файлы хранятся в защищенной директории (sandbox)         ║")
-    print("║  ✅ Используйте ТОЛЬКО относительные пути                         ║")
-    print("║                                                                    ║")
-    print("╠" + "─"*68 + "╣")
-    print("║  📝 ПРАВИЛЬНЫЕ ПРИМЕРЫ:                                           ║")
-    print("║                                                                    ║")
-    print("║    .                    → текущая директория (корень sandbox)     ║")
-    print("║    test.txt             → файл в корне                            ║")
-    print("║    docs/readme.md       → файл в поддиректории                    ║")
-    print("║    data/config.json     → JSON в папке data                       ║")
-    print("║    projects/app/main.py → вложенные папки                         ║")
-    print("║                                                                    ║")
-    print("╠" + "─"*68 + "╣")
-    print("║  💡 ПРАКТИЧЕСКИЕ ПРИМЕРЫ:                                         ║")
-    print("║                                                                    ║")
-    print("║    Создать файл:        test.txt                                  ║")
-    print("║    Создать папку:       documents                                 ║")
-    print("║    Файл в папке:        documents/report.txt                      ║")
-    print("║    JSON файл:           settings/config.json                      ║")
-    print("║                                                                    ║")
-    print("╠" + "─"*68 + "╣")
-    print("║  ⚠️  ЗАПРЕЩЕНО (защита от атак):                                  ║")
-    print("║                                                                    ║")
-    print("║    ❌ /etc/passwd        → абсолютные пути                        ║")
-    print("║    ❌ ../../../          → выход за пределы sandbox               ║")
-    print("║    ❌ /home/user/file    → системные файлы                        ║")
-    print("║                                                                    ║")
-    print("╚" + "═"*68 + "╝\n")
+    print("\n📖 СПРАВКА ПО РАБОТЕ С ПУТЯМИ")
+    print("\n🔒 Все файлы хранятся в защищенной директории (sandbox)")
+    print("✅ Используйте ТОЛЬКО относительные пути")
+    
+    print("\n📝 ПРАВИЛЬНЫЕ ПРИМЕРЫ:")
+    print("  .                    → текущая директория")
+    print("  test.txt             → файл в корне")
+    print("  docs/readme.md       → файл в поддиректории")
+    print("  data/config.json     → JSON в папке data")
+    
+    print("\n💡 ПРАКТИЧЕСКИЕ ПРИМЕРЫ:")
+    print("  Создать файл:    test.txt")
+    print("  Создать папку:   documents")
+    print("  Файл в папке:    documents/report.txt")
+    
+    print("\n⚠️  ЗАПРЕЩЕНО (защита от атак):")
+    print("  ❌ /etc/passwd       → абсолютные пути")
+    print("  ❌ ../../../         → выход за пределы sandbox")
+    print("  ❌ /home/user/file   → системные файлы\n")
 
 
 def main():
+    """Главная функция приложения"""
+    print("\n🛡️  БЕЗОПАСНЫЙ ФАЙЛОВЫЙ МЕНЕДЖЕР v1.0")
+    print("Защита от основных уязвимостей\n")
     
     # Инициализация базы данных
     try:
