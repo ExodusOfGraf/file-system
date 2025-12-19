@@ -16,7 +16,6 @@ def list_drives() -> List[str]:
     Returns:
         Список путей к дискам
     """
-    # В Linux/Docker обычно работаем с корневой ФС
     return ["/"]
 
 

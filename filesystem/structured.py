@@ -55,14 +55,14 @@ def read_xml(path: str) -> Dict[str, str]:
         tree = ET.parse(safe_path)
         root = tree.getroot()
         
-        # Простая структура для демонстрации
+        #структура для демонстрации
         result = {
             'tag': root.tag,
             'text': root.text or '',
             'attrib': root.attrib
         }
         
-        # Добавляем дочерние элементы
+        # дочерние элементы
         for child in root:
             result[child.tag] = child.text or ''
         

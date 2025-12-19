@@ -1,8 +1,4 @@
 #!/usr/bin/env python3
-"""
-Secure File Manager - Безопасный файловый менеджер
-Консольное приложение для управления файлами с защитой от основных уязвимостей
-"""
 
 import sys
 import logging
@@ -32,7 +28,7 @@ current_user: Optional[User] = None
 
 def auth_menu():
     """Меню аутентификации"""
-    print("\n🔐 ВХОД В СИСТЕМУ")
+    print("\nВХОД В СИСТЕМУ")
     print("\n  1) Войти")
     print("  2) Регистрация")
     print("  3) Выход")
@@ -79,8 +75,17 @@ def register():
     username = read_line("Имя пользователя: ")
     password = read_password("Пароль: ")
     
+    # Проверка сложности пароля
     if len(password) < 8:
         print("Пароль должен быть не менее 8 символов")
+        return
+    
+    if not any(c.isupper() for c in password):
+        print("ППароль должен содержать хотя бы одну заглавную букву")
+        return
+    
+    if not any(c.isdigit() for c in password):
+        print("Пароль должен содержать хотя бы одну цифру")
         return
     
     try:
@@ -91,20 +96,24 @@ def register():
             create_user(db, username, password_hash)
             print("Регистрация успешна! Пожалуйста, войдите.")
         except Exception as e:
-            print(f"Ошибка создания пользователя (имя может быть занято): {e}")
+            # Не раскрываем детали ошибки пользователю
+            logger.error(f"Ошибка создания пользователя: {e}")
+            print("Ошибка регистрации. Возможно, имя пользователя уже занято.")
         finally:
             db.close()
     except Exception as e:
-        print(f"Ошибка хеширования пароля: {e}")
+        # Логируем, но не показываем детали
+        logger.error(f"Ошибка хеширования пароля: {e}")
+        print("Ошибка при регистрации. Обратитесь к администратору.")
 
 
 def main_menu():
     """Главное меню приложения"""
     global current_user
     
-    print(f"\n📁 Файловый менеджер | 👤 {current_user.username}")
+    print(f"\nФайловый менеджер | {current_user.username}")
     
-    print("\n📂 Файлы и папки:")
+    print("\nФайлы и папки:")
     print("  1) Просмотр папки")
     print("  2) Создать файл")
     print("  3) Прочитать файл")
@@ -112,25 +121,25 @@ def main_menu():
     print("  5) Копировать файл")
     print("  6) Переместить файл")
     
-    print("\n📁 Управление папками:")
+    print("\nУправление папками:")
     print("  7) Создать папку")
     print("  8) Удалить папку")
     
-    print("\n📋 JSON и XML:")
+    print("\nJSON и XML:")
     print("  9) Создать JSON")
     print("  10) Прочитать JSON")
     print("  11) Создать XML")
     print("  12) Прочитать XML")
     
-    print("\n📦 Архивы:")
+    print("\nАрхивы:")
     print("  13) Создать ZIP")
     print("  14) Распаковать ZIP")
     
-    print("\n💾 Система:")
+    print("\nСистема:")
     print("  15) Информация о дисках")
     print("  0) Справка по путям")
     
-    print("\n  16) 🚪 Выход")
+    print("\n  16) Выход")
     
     choice = read_line("\nВведите номер: ")
     
@@ -145,7 +154,7 @@ def main_menu():
 
 
 def handle_menu_choice(choice: str, db):
-    """Обработка выбора пользователя в меню"""
+    #Обработка выбора пользователя в меню
     global current_user
     
     if choice == "0":
@@ -153,56 +162,72 @@ def handle_menu_choice(choice: str, db):
         return
     
     elif choice == "1":
-        path = read_line("Путь (. для текущей): ")
-        files = fs_ops.list_directory(path)
-        for f in files:
-            print(f"{f['name']}\t{f['size']} байт\t{'ПАПКА' if f['is_dir'] else 'ФАЙЛ'}")
-        log_operation(db, "list_dir", current_user.id)
+        try:
+            path = read_line("Путь (. для текущей): ")
+            files = fs_ops.list_directory(path)
+            for f in files:
+                print(f"{f['name']}\t{f['size']} байт\t{'ПАПКА' if f['is_dir'] else 'ФАЙЛ'}")
+            log_operation(db, "list_dir", current_user.id)
+        except Exception as e:
+            logger.error(f"Ошибка просмотра директории: {e}")
+            print("Ошибка доступа к директории")
     
     elif choice == "2":
-        path = read_line("Путь к файлу: ")
-        content = read_line("Содержимое: ")
-        fs_ops.write_file(path, content)
-        print("✅ Файл создан")
-        file_obj = create_file_metadata(db, path, len(content), path, current_user.id)
-        log_operation(db, "write_file", current_user.id, file_obj.id)
+        try:
+            path = read_line("Путь к файлу: ")
+            content = read_line("Содержимое: ")
+            fs_ops.write_file(path, content)
+            print("ФФайл создан")
+            file_obj = create_file_metadata(db, path, len(content), path, current_user.id)
+            log_operation(db, "write_file", current_user.id, file_obj.id)
+        except Exception as e:
+            logger.error(f"Ошибка создания файла: {e}")
+            print("Ошибка создания файла")
     
     elif choice == "3":
-        path = read_line("Путь: ")
-        content = fs_ops.read_file(path)
-        print("Содержимое:\n", content)
-        log_operation(db, "read_file", current_user.id)
+        try:
+            path = read_line("Путь: ")
+            content = fs_ops.read_file(path)
+            print("Содержимое:\n", content)
+            log_operation(db, "read_file", current_user.id)
+        except Exception as e:
+            logger.error(f"Ошибка чтения файла: {e}")
+            print("Ошибка чтения файла")
     
     elif choice == "4":
-        path = read_line("Путь: ")
-        fs_ops.delete_file(path)
-        print("🗑️  Файл удален")
-        log_operation(db, "delete_file", current_user.id)
+        try:
+            path = read_line("Путь: ")
+            fs_ops.delete_file(path)
+            print("Файл удален")
+            log_operation(db, "delete_file", current_user.id)
+        except Exception as e:
+            logger.error(f"Ошибка удаления файла: {e}")
+            print("Ошибка удаления файла")
     
     elif choice == "5":
         src = read_line("Откуда: ")
         dst = read_line("Куда: ")
         fs_ops.copy_file(src, dst)
-        print("📋 Файл скопирован")
+        print("Файл скопирован")
         log_operation(db, "copy_file", current_user.id)
     
     elif choice == "6":
         src = read_line("Откуда: ")
         dst = read_line("Куда: ")
         fs_ops.move_file(src, dst)
-        print("📦 Файл перемещен")
+        print("Файл перемещен")
         log_operation(db, "move_file", current_user.id)
     
     elif choice == "7":
         path = read_line("Имя папки: ")
         fs_ops.create_directory(path)
-        print("📁 Папка создана")
+        print("Папка создана")
         log_operation(db, "create_directory", current_user.id)
     
     elif choice == "8":
         path = read_line("Путь к папке: ")
         fs_ops.delete_directory(path)
-        print("🗑️  Папка удалена")
+        print("Папка удалена")
         log_operation(db, "delete_directory", current_user.id)
     
     elif choice == "9":
@@ -211,7 +236,7 @@ def handle_menu_choice(choice: str, db):
         val = read_line("Значение: ")
         data = {key: val}
         fs_struct.write_json(path, data)
-        print("✅ JSON создан")
+        print("JSON создан")
         log_operation(db, "write_json", current_user.id)
     
     elif choice == "10":
@@ -226,7 +251,7 @@ def handle_menu_choice(choice: str, db):
         val = read_line("Значение: ")
         data = {key: val}
         fs_struct.write_xml(path, data)
-        print("✅ XML создан")
+        print("XML создан")
         log_operation(db, "write_xml", current_user.id)
     
     elif choice == "12":
@@ -239,7 +264,7 @@ def handle_menu_choice(choice: str, db):
         src = read_line("Что архивировать: ")
         dst = read_line("Имя ZIP: ")
         fs_arch.create_zip(src, dst)
-        print("📦 ZIP создан")
+        print("ZIP создан")
         log_operation(db, "create_zip", current_user.id)
     
     elif choice == "14":
@@ -247,12 +272,11 @@ def handle_menu_choice(choice: str, db):
         dst = read_line("Куда распаковать: ")
         try:
             fs_arch.extract_zip(src, dst)
-            print("📂 ZIP распакован")
+            print("ZIP распакован")
             log_operation(db, "extract_zip", current_user.id)
         except fs_arch.ZipBombError as e:
-            print(f"\n🚨 ZIP-БОМБА ОБНАРУЖЕНА!")
-            print(f"⚠️  {e}")
-            print(f"🛡️  Распаковка заблокирована")
+            print(f"\nZIP-БОМБА ОБНАРУЖЕНА!")
+            print(f"Распаковка заблокирована")
             log_operation(db, "extract_zip_blocked", current_user.id)
     
     elif choice == "15":
@@ -262,38 +286,31 @@ def handle_menu_choice(choice: str, db):
     
     elif choice == "16":
         current_user = None
-        print("\n👋 До свидания! Вы успешно вышли из системы.")
+        print("\nДо свидания! Вы успешно вышли из системы.")
     
     else:
         print("Неверная опция")
 
 
 def show_help():
-    """Показывает справку по использованию путей"""
-    print("\n📖 СПРАВКА ПО РАБОТЕ С ПУТЯМИ")
-    print("\n🔒 Все файлы хранятся в защищенной директории (sandbox)")
-    print("✅ Используйте ТОЛЬКО относительные пути")
+
+    print("Используйте ТОЛЬКО относительные пути")
     
-    print("\n📝 ПРАВИЛЬНЫЕ ПРИМЕРЫ:")
+    print("\nПРАВИЛЬНЫЕ ПРИМЕРЫ:")
     print("  .                    → текущая директория")
     print("  test.txt             → файл в корне")
     print("  docs/readme.md       → файл в поддиректории")
     print("  data/config.json     → JSON в папке data")
     
-    print("\n💡 ПРАКТИЧЕСКИЕ ПРИМЕРЫ:")
+    print("\nПРАКТИЧЕСКИЕ ПРИМЕРЫ:")
     print("  Создать файл:    test.txt")
     print("  Создать папку:   documents")
     print("  Файл в папке:    documents/report.txt")
     
-    print("\n⚠️  ЗАПРЕЩЕНО (защита от атак):")
-    print("  ❌ /etc/passwd       → абсолютные пути")
-    print("  ❌ ../../../         → выход за пределы sandbox")
-    print("  ❌ /home/user/file   → системные файлы\n")
-
 
 def main():
     """Главная функция приложения"""
-    print("\n🛡️  БЕЗОПАСНЫЙ ФАЙЛОВЫЙ МЕНЕДЖЕР v1.0")
+    print("\nБЕЗОПАСНЫЙ ФАЙЛОВЫЙ МЕНЕДЖЕР v1.0")
     print("Защита от основных уязвимостей\n")
     
     # Инициализация базы данных
